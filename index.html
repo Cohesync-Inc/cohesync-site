@@ -257,7 +257,7 @@
       .reel { display: inline-block; height: 1.3em; line-height: 1.3em; overflow: hidden; vertical-align: top; }
       .reel-strip { display: flex; flex-direction: column; align-items: center; transform: translateY(0); }
       .reel-item { display: block; height: 1.3em; white-space: nowrap; }
-      .reel-strip.is-spin { transform: translateY(calc(var(--n) * -1.3em)); transition: transform var(--t, 1.5s) cubic-bezier(.12, .7, .25, 1.12), filter .3s ease; filter: blur(1.2px); }
+      .reel-strip.is-spin { transform: translateY(calc(var(--n) * -1.3em)); transition: transform var(--t, 1.5s) cubic-bezier(.3, .45, .3, 1.06), filter .3s ease; filter: blur(1.2px); }
       .reel-strip.is-spin.is-stop { filter: none; }
       .stat-label { font-size: 15px; color: var(--muted); }
       .hero-photo { flex: 1 1 440px; min-width: 0; margin: 0; }
@@ -2163,11 +2163,11 @@
         void document.body.offsetHeight;  /* let the hidden starting state apply before anything is revealed */
         var watch = [].slice.call(document.querySelectorAll(".rv, .name h2, .manifesto-text" + (phone ? ", .hero-photo, .stats, .hero h1" : "")));
         if (phone) {
-          /* stats spin in like slot-machine reels and stop left to right: 2025, Human + AI, Dec 2026 */
+          /* stats spin in like slot-machine reels, rolling upward, and settle one after another: 2025 (from 2015), Human + AI, Dec 2026 */
           var reels = [
-            ["2019", "2020", "2021", "2022", "2023", "2024", "2025"],
-            ["Human", "AI", "Human", "AI", "Human", "Human + AI"],
-            ["Jun 2026", "Jul 2026", "Aug 2026", "Sep 2026", "Oct 2026", "Nov 2026", "Dec 2026"]
+            ["2015", "2016", "2017", "2018", "2019", "2020", "2021", "2022", "2023", "2024", "2025"],
+            ["Human", "AI", "Human", "AI", "Human", "AI", "Human", "AI", "Human", "AI", "Human", "AI", "Human", "AI", "Human + AI"],
+            ["Jan 2025", "Mar 2025", "May 2025", "Jul 2025", "Sep 2025", "Nov 2025", "Jan 2026", "Feb 2026", "Mar 2026", "Apr 2026", "May 2026", "Jun 2026", "Jul 2026", "Aug 2026", "Sep 2026", "Oct 2026", "Nov 2026", "Dec 2026"]
           ];
           statsBox = document.querySelector(".stats");
           var vals = document.querySelectorAll(".stats .stat-value");
@@ -2180,7 +2180,7 @@
               items.map(function (t) { return '<span class="reel-item">' + t + "</span>"; }).join("") + "</span></span>";
             var strip = v.querySelector(".reel-strip");
             strip.style.setProperty("--n", items.length - 1);
-            strip.style.setProperty("--t", (1.5 + i * 0.45) + "s");
+            strip.style.setProperty("--t", (1.8 + i * 1.2) + "s");   /* 2025 settles first, then Human + AI, then Dec 2026 */
             strips.push(strip);
           });
           /* started by the same reveal that fades the stats in (see io below), so they always run together */
@@ -2191,7 +2191,7 @@
             setTimeout(function () {
               strips.forEach(function (st) {
                 st.classList.add("is-spin");
-                setTimeout(function () { st.classList.add("is-stop"); }, parseFloat(st.style.getPropertyValue("--t")) * 650);
+                setTimeout(function () { st.classList.add("is-stop"); }, parseFloat(st.style.getPropertyValue("--t")) * 800);
               });
             }, 1000);
           };
