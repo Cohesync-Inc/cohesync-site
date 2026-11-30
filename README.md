@@ -11,6 +11,7 @@ The Cohesync company website. One plain HTML page — no build step, no framewor
 | `icons/`, `favicon.ico` | Browser tab and home-screen icons (the Cohesync puzzle-piece mark). |
 | `CNAME` | Tells GitHub Pages to serve this site at cohesync.com. Don't delete it. |
 | `.nojekyll` | Tells GitHub Pages to serve files exactly as they are. |
+| `robots.txt`, `sitemap.xml` | Tell search engines the site's one address, `https://cohesync.com/`. If you ever add a page, add it to `sitemap.xml` and give it its own `<link rel="canonical">`. |
 
 ## Making a change
 
