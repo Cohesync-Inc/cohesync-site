@@ -253,6 +253,12 @@
         border-top: 1px solid var(--line);
       }
       .stat-value { font-family: var(--display); font-weight: 700; font-size: 22px; color: var(--ink); }
+      /* phones: slot-machine reels for the three stats (built by the script at the bottom) */
+      .reel { display: inline-block; height: 1.3em; line-height: 1.3em; overflow: hidden; vertical-align: top; }
+      .reel-strip { display: flex; flex-direction: column; align-items: center; transform: translateY(0); }
+      .reel-item { display: block; height: 1.3em; white-space: nowrap; }
+      .reel-strip.is-spin { transform: translateY(calc(var(--n) * -1.3em)); transition: transform var(--t, 1.5s) cubic-bezier(.12, .7, .25, 1.12), filter .3s ease; filter: blur(1.2px); }
+      .reel-strip.is-spin.is-stop { filter: none; }
       .stat-label { font-size: 15px; color: var(--muted); }
       .hero-photo { flex: 1 1 440px; min-width: 0; margin: 0; }
       .hero-photo img {
@@ -2156,24 +2162,37 @@
         void document.body.offsetHeight;  /* let the hidden starting state apply before anything is revealed */
         var watch = [].slice.call(document.querySelectorAll(".rv, .name h2, .manifesto-text" + (phone ? ", .hero-photo, .stats, .hero h1" : "")));
         if (phone) {
-          /* "2025" counts up when the stats appear */
-          var year = document.querySelector(".stats .stat-value");
-          if (year && /^\d{4}$/.test(year.textContent.trim())) {
-            var target = +year.textContent.trim();
-            year.setAttribute("aria-label", String(target));
+          /* stats spin in like slot-machine reels and stop left to right: 2025, Human + AI, Dec 2026 */
+          var reels = [
+            ["2019", "2020", "2021", "2022", "2023", "2024", "2025"],
+            ["Human", "AI", "Human", "AI", "Human", "Human + AI"],
+            ["Jun 2026", "Jul 2026", "Aug 2026", "Sep 2026", "Oct 2026", "Nov 2026", "Dec 2026"]
+          ];
+          var statsBox = document.querySelector(".stats");
+          var vals = document.querySelectorAll(".stats .stat-value");
+          var strips = [];
+          [].forEach.call(vals, function (v, i) {
+            var finalText = v.textContent.trim(), items = (reels[i] || []).slice();
+            if (items[items.length - 1] !== finalText) items.push(finalText);
+            v.setAttribute("aria-label", finalText);
+            v.innerHTML = '<span class="reel" aria-hidden="true"><span class="reel-strip">' +
+              items.map(function (t) { return '<span class="reel-item">' + t + "</span>"; }).join("") + "</span></span>";
+            var strip = v.querySelector(".reel-strip");
+            strip.style.setProperty("--n", items.length - 1);
+            strip.style.setProperty("--t", (1.5 + i * 0.45) + "s");
+            strips.push(strip);
+          });
+          if (statsBox && strips.length) {
             new IntersectionObserver(function (es, o) {
               if (!es[0].isIntersecting) return;
               o.disconnect();
-              var from = target - 25, t0 = 0;
               setTimeout(function () {
-                requestAnimationFrame(function step(t) {
-                  if (!t0) t0 = t;
-                  var k = Math.min(1, (t - t0) / 1100), e = 1 - Math.pow(1 - k, 3);
-                  year.textContent = Math.round(from + (target - from) * e);
-                  if (k < 1) requestAnimationFrame(step);
+                strips.forEach(function (st) {
+                  st.classList.add("is-spin");
+                  setTimeout(function () { st.classList.add("is-stop"); }, parseFloat(st.style.getPropertyValue("--t")) * 650);
                 });
-              }, 1300);
-            }, { threshold: 0.3 }).observe(year);
+              }, 1000);
+            }, { threshold: 0.3 }).observe(statsBox);
           }
           /* hero photo: fades in with the scroll. Fully clear once its top is about halfway up the screen. */
           var photo = document.querySelector(".hero-photo"), pimg = photo && photo.querySelector("img"), ticking = false;
