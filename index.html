@@ -2125,6 +2125,7 @@
         }
         /* hero and founder effects run on phones only; laptops keep those sections static */
         var phone = window.matchMedia("(max-width: 640px)").matches;
+        var startReels = null, statsBox = null;
         if (phone) {
           /* headline: wrap each word so they can rise in turn */
           var h1 = document.querySelector(".hero h1");
@@ -2168,7 +2169,7 @@
             ["Human", "AI", "Human", "AI", "Human", "Human + AI"],
             ["Jun 2026", "Jul 2026", "Aug 2026", "Sep 2026", "Oct 2026", "Nov 2026", "Dec 2026"]
           ];
-          var statsBox = document.querySelector(".stats");
+          statsBox = document.querySelector(".stats");
           var vals = document.querySelectorAll(".stats .stat-value");
           var strips = [];
           [].forEach.call(vals, function (v, i) {
@@ -2182,18 +2183,18 @@
             strip.style.setProperty("--t", (1.5 + i * 0.45) + "s");
             strips.push(strip);
           });
-          if (statsBox && strips.length) {
-            new IntersectionObserver(function (es, o) {
-              if (!es[0].isIntersecting) return;
-              o.disconnect();
-              setTimeout(function () {
-                strips.forEach(function (st) {
-                  st.classList.add("is-spin");
-                  setTimeout(function () { st.classList.add("is-stop"); }, parseFloat(st.style.getPropertyValue("--t")) * 650);
-                });
-              }, 1000);
-            }, { threshold: 0.3 }).observe(statsBox);
-          }
+          /* started by the same reveal that fades the stats in (see io below), so they always run together */
+          var reelsStarted = false;
+          startReels = function () {
+            if (reelsStarted || !strips.length) return;
+            reelsStarted = true;
+            setTimeout(function () {
+              strips.forEach(function (st) {
+                st.classList.add("is-spin");
+                setTimeout(function () { st.classList.add("is-stop"); }, parseFloat(st.style.getPropertyValue("--t")) * 650);
+              });
+            }, 1000);
+          };
           /* hero photo: fades in with the scroll. Fully clear once its top is about halfway up the screen. */
           var photo = document.querySelector(".hero-photo"), pimg = photo && photo.querySelector("img"), ticking = false;
           if (photo && pimg) {
@@ -2223,6 +2224,7 @@
             /* phones: the hero photo waits until the three stats have appeared */
             if (el === heroPhoto) { photoInView = true; maybeShowPhoto(); return; }
             el.classList.add("is-in");
+            if (el === statsBox && startReels) startReels();
             if (el === lastStat) {
               statsShownAt = Date.now() + ((parseFloat(el.style.getPropertyValue("--d")) || 0) + 0.6) * 1000;
               maybeShowPhoto();
