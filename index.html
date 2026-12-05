@@ -188,6 +188,26 @@
         font-size: 22px;
         letter-spacing: 0.06em;
       }
+      /* click the word COHESYNC: it dims, then unfolds into what the name stands for,
+         COHE(SIVE) SYNC(HRONIZATION), the hidden letters fading in one by one in gold. Folds back by itself.
+         Where the header has no room for one line (phones, small tablets) it fades out and back in
+         as two small stacked lines instead. Built by the script at the bottom; without it the word stays as is. */
+      .site-header .brand .word { display: inline-flex; align-items: baseline; column-gap: 0; transition: opacity .22s ease, column-gap .7s cubic-bezier(.2, .8, .2, 1); }
+      .site-header .brand .word .half { display: inline-flex; white-space: nowrap; font-size: inherit; letter-spacing: inherit; }
+      .site-header .brand .word i { display: inline-block; font-style: normal; overflow: hidden; max-width: 0; vertical-align: bottom; transition: max-width .75s cubic-bezier(.2, .8, .2, 1); }
+      .site-header .brand .word i .in { display: inline-block; font-size: inherit; letter-spacing: inherit; white-space: nowrap; }
+      .site-header .brand .word b { font-weight: inherit; color: var(--gold-text); opacity: 0; transition: opacity .35s ease; transition-delay: calc(.12s + var(--i) * 45ms); }
+      .site-header .brand .word.is-dim { opacity: .15; }
+      .site-header .brand .word.is-open { column-gap: .32em; }
+      .site-header .brand .word.is-open i { max-width: var(--w, 12em); }
+      .site-header .brand .word.is-open b { opacity: 1; }
+      .site-header .brand .word.is-closing b { transition-delay: calc((10 - var(--i)) * 25ms); }
+      .site-header .brand .word.is-stack { flex-direction: column; align-items: flex-start; font-size: var(--stack-size, 13px); line-height: 1.12; }
+      .site-header .brand .word.is-stack i { max-width: none; }
+      .site-header .brand .word.no-tr i, .site-header .brand .word.no-tr b { transition: none; }
+      @media (prefers-reduced-motion: reduce) {
+        .site-header .brand .word, .site-header .brand .word i, .site-header .brand .word b { transition: none !important; }
+      }
       .nav-links {
         display: flex;
         align-items: center;
@@ -2312,7 +2332,8 @@
         /* header logo: spins with the wheel sound (and still goes to the top) */
         var head = document.querySelector(".site-header .brand .mark img");
         if (head) {
-          head.closest(".brand").addEventListener("click", function () {
+          head.closest(".brand").addEventListener("click", function (e) {
+            if (e.target.closest && e.target.closest(".word")) return;   /* the word has its own trick (next script) */
             head.classList.remove("is-spinning"); void head.offsetWidth; head.classList.add("is-spinning");
             wheelSound();
           });
@@ -2334,6 +2355,96 @@
             timer = setTimeout(function () { foot.classList.remove("is-exploding"); }, 780);
           });
         }
+      })();
+    </script>
+    <script>
+      /* The header word COHESYNC. Clicking it dims the word, then unfolds it into the name's meaning,
+         COHE·SIVE SYNC·HRONIZATION (the same split as "The name" section), with a soft rising chime.
+         It folds back after a few seconds, or on the next click. The link still goes to the top. */
+      (function () {
+        var word = document.querySelector(".site-header .brand > span:not(.mark)");
+        if (!word) return;
+        var calm = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+        function letters(s) {
+          return s.split("").map(function (ch, i) { return '<b style="--i:' + i + '">' + ch + "</b>"; }).join("");
+        }
+        word.classList.add("word");
+        word.setAttribute("aria-hidden", "true");                  /* the link's label already says "Cohesync home" */
+        word.innerHTML =
+          '<span class="half">COHE<i><span class="in">' + letters("SIVE") + "</span></i></span>" +
+          '<span class="half">SYNC<i><span class="in">' + letters("HRONIZATION") + "</span></i></span>";
+        var parts = [].slice.call(word.querySelectorAll("i"));
+        var state = "closed", timers = [];
+        function later(fn, ms) { timers.push(setTimeout(fn, calm ? 0 : ms)); }
+        function clear() { timers.forEach(clearTimeout); timers = []; }
+
+        /* is there room on the header row for the whole phrase? if not, use two stacked lines */
+        function room() {
+          var r = word.getBoundingClientRect(), limit = window.innerWidth - 16;
+          var mb = document.querySelector(".menu-btn"), nl = document.getElementById("nav-links");
+          if (mb && getComputedStyle(mb).display !== "none") limit = mb.getBoundingClientRect().left - 16;
+          else if (nl) limit = nl.getBoundingClientRect().left - 24;
+          var size = parseFloat(getComputedStyle(word).fontSize), extra = size * 0.32;
+          parts.forEach(function (i) {
+            var w = i.firstChild.offsetWidth + 1; extra += w; i.style.setProperty("--w", w + "px");
+          });
+          if (r.right + extra <= limit) return 0;
+          /* stacked: size the lines so SYNCHRONIZATION fits */
+          var longest = word.children[1].offsetWidth + parts[1].firstChild.offsetWidth;
+          return Math.max(9, Math.min(14, Math.floor(size * (limit - r.left) / longest)));
+        }
+
+        var ctx = null;
+        function chime() {
+          if (calm) return;
+          var AC = window.AudioContext || window.webkitAudioContext;
+          if (!AC) return;
+          try {
+            if (!ctx) {
+              ctx = new AC();
+              var b = ctx.createBuffer(1, 1, ctx.sampleRate), s = ctx.createBufferSource();   /* wake iPhone audio inside the tap */
+              s.buffer = b; s.connect(ctx.destination); s.start(0);
+            }
+            if (ctx.state !== "running" && ctx.resume) ctx.resume();
+            var t0 = ctx.currentTime + 0.2;                         /* lands as the letters start to appear */
+            [784, 988, 1319].forEach(function (f, k) {              /* G5, B5, E6: a soft rising "in sync" */
+              var t = t0 + k * 0.08, o = ctx.createOscillator(), g = ctx.createGain();
+              o.type = "sine"; o.frequency.value = f;
+              g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.1, t + 0.015); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.6);
+              o.connect(g); g.connect(ctx.destination); o.start(t); o.stop(t + 0.65);
+            });
+          } catch (err) { /* no sound, no problem */ }
+        }
+
+        function open() {
+          clear(); state = "open";
+          var stack = room();
+          word.classList.add("is-dim");
+          chime();
+          later(function () {
+            if (stack) { word.style.setProperty("--stack-size", stack + "px"); word.classList.add("is-stack"); }
+            word.classList.remove("is-dim"); word.classList.add("is-open");
+          }, 220);
+          later(close, 4200);
+        }
+        function close() {
+          clear(); state = "closing";
+          if (word.classList.contains("is-stack")) {
+            /* stacked: fade out, switch back to the one word, fade in */
+            word.classList.add("is-dim");
+            later(function () {
+              word.classList.add("no-tr");
+              word.classList.remove("is-stack", "is-open");
+              void word.offsetWidth;
+              word.classList.remove("no-tr", "is-dim");
+              state = "closed";
+            }, 220);
+          } else {
+            word.classList.add("is-closing"); word.classList.remove("is-open");
+            later(function () { word.classList.remove("is-closing"); state = "closed"; }, 800);
+          }
+        }
+        word.addEventListener("click", function () { if (state === "open") close(); else if (state === "closed") open(); });
       })();
     </script>
   </body>
